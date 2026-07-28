@@ -84,94 +84,8 @@
     <div class="logo">WCD <span>&times;</span> V&Eacute;LLANO</div>
     <div class="sub">Archidex 2026 &mdash; Tell us about your projects (60 seconds)</div>
   </header>
-
-  <!-- 1. Sector -->
-  <div class="card" data-group="sector">
-    <h2>1. Your Primary Sector <span class="req">*</span></h2>
-    <div class="hint">Pick one</div>
-    <div class="opts" id="sectorOpts"></div>
-    <div class="err">Please choose a sector</div>
-  </div>
-
-  <!-- 2. Role -->
-  <div class="card" data-group="role">
-    <h2>2. Your Role <span class="req">*</span></h2>
-    <div class="hint">Pick one</div>
-    <select id="role">
-      <option value="">Select your role&hellip;</option>
-      <option>Architect</option>
-      <option>Interior Designer / Consultant</option>
-      <option>Contractor / Purchasing Manager</option>
-      <option>Project Manager</option>
-      <option>Specifier / Buyer</option>
-      <option>Developer / Owner</option>
-      <option>Dealer / Distributor</option>
-      <option>Other</option>
-    </select>
-    <div class="err">Please select your role</div>
-  </div>
-
-  <!-- 3. Products current -->
-  <div class="card" data-group="productsCurrent">
-    <h2>3. Products You Currently Use</h2>
-    <div class="hint">Tick all that apply</div>
-    <div class="opts" id="prodCurrentOpts"></div>
-    <div class="other-text" id="prodCurrentOtherWrap"><input type="text" id="prodCurrentOther" placeholder="Other products you use&hellip;"></div>
-  </div>
-
-  <!-- 4. Products keen -->
-  <div class="card" data-group="productsKeen">
-    <h2>4. Products You're Keen On</h2>
-    <div class="hint">Which of these would you like to explore for your upcoming projects?</div>
-    <div class="opts" id="prodKeenOpts"></div>
-    <div class="other-text" id="prodKeenOtherWrap"><input type="text" id="prodKeenOther" placeholder="Other products you're keen on&hellip;"></div>
-  </div>
-
-  <!-- 5. Projects -->
-  <div class="card" data-group="projects">
-    <h2>5. Projects Currently Working On / Upcoming</h2>
-    <div class="hint">Tick all that apply</div>
-    <div class="opts" id="projectOpts"></div>
-  </div>
-
-  <!-- 6. Timeline -->
-  <div class="card" data-group="timeline">
-    <h2>6. Project Timeline <span class="req">*</span></h2>
-    <select id="timeline">
-      <option value="">Select timeline&hellip;</option>
-      <option>Immediate / within 1 month</option>
-      <option>1&ndash;3 months</option>
-      <option>3&ndash;6 months</option>
-      <option>6&ndash;12 months</option>
-      <option>Just exploring / no fixed timeline</option>
-    </select>
-    <div class="err">Please select a timeline</div>
-  </div>
-
-  <!-- 7. Urgency -->
-  <div class="card" data-group="urgency">
-    <h2>7. How Soon Should We Follow Up? <span class="req">*</span></h2>
-    <select id="urgency">
-      <option value="">Select&hellip;</option>
-      <option>ASAP / call me ASAP</option>
-      <option>Within 1 week</option>
-      <option>Within 2 weeks</option>
-      <option>Within a month</option>
-      <option>Just send me catalogues / low-touch follow-up</option>
-      <option>Don't contact me (just for analytics)</option>
-    </select>
-    <div class="err">Please select follow-up preference</div>
-  </div>
-
-  <!-- 8. Contact -->
-  <div class="card" data-group="contact">
-    <h2>8. Your Contact Details</h2>
-    <div class="field"><label>Name <span class="req">*</span></label><input type="text" id="name" autocomplete="off"><div class="err">Name is required</div></div>
-    <div class="field"><label>Company <span class="req">*</span></label><input type="text" id="company" autocomplete="off"><div class="err">Company is required</div></div>
-    <div class="field"><label>Phone <span class="req">*</span></label><input type="tel" id="phone" placeholder="+60 12-345 6789" autocomplete="off"><div class="err">Enter a valid Malaysian number (+60 / 60 / 0, 10&ndash;11 digits)</div></div>
-    <div class="field"><label>Email (optional)</label><input type="email" id="email" autocomplete="off"><div class="err">That email doesn't look right</div></div>
-    <div class="field"><label>Project location / city (optional)</label><input type="text" id="location" autocomplete="off"></div>
-  </div>
+  <!-- Forms rendered dynamically here -->
+  <div id="fieldsContainer"></div>
 </div>
 
 <div class="submitbar" id="submitbar">
@@ -194,119 +108,63 @@
 <div class="toast" id="toast"></div>
 
 <script>
-/* ================= CONFIG — EDIT THESE ================= */
-var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxosi8i54O25LPpZ6i3qpd8xAoaal45TBKYk9hyT7EBplEJkpKKZLPaGD7xIw7NNymy/exec'; // ends in /exec
-var WCD_WHATSAPP = localStorage.getItem('wcd_whatsapp') || '60123498710';   // WCD business number, digits only, no +
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxosi8i54O25LPpZ6i3qpd8xAoaal45TBKYk9hyT7EBplEJkpKKZLPaGD7xIw7NNymy/exec';
+var WCD_WHATSAPP = localStorage.getItem('wcd_whatsapp') || '60123498710';
 var RESET_SECONDS = parseInt(localStorage.getItem('wcd_reset_seconds')) || 15;
-/* ======================================================= */
-
-var SECTORS = [
-  { v: 'Commercial', d: 'Offices, retail, corporate spaces' },
-  { v: 'Hospitality', d: 'Hotels, resorts, F&B venues', priority: true },
-  { v: 'Healthcare', d: 'Hospitals, clinics, medical facilities', priority: true },
-  { v: 'Residential', d: 'Apartments, villas, condominiums' },
-  { v: 'Education', d: 'Schools, universities, training centers' },
-  { v: 'Other', d: 'Industrial, warehouse, mixed-use' }
-];
-var PRODUCTS = [
-  'Wallpapers (standard)', 'Fabric-backed wallpapers', 'Custom print wallcoverings (VÉLLANO)',
-  'Vinyl sheet flooring', 'Axminster/wool carpets', 'Blinds (roller, vertical, blackout)',
-  'Curtains / soft furnishings', 'Upholstery fabrics', 'None of the above', 'Other'
-];
-var PROJECTS = [
-  'Refurbishment / renovation of existing space', 'New build / fit-out',
-  'Maintenance / replacement refresh', 'One-off / bespoke specification',
-  'Tender / RFQ stage', 'Exploring options / planning phase'
-];
+var QKEY = 'wcd_lead_queue';
+var cdTimer = null;
+var FIELDS = [];
 
 function el(id) { return document.getElementById(id); }
-
-function renderRadios(containerId, items, name) {
-  var html = items.map(function (it) {
-    return '<label class="opt' + (it.priority ? ' priority' : '') + '">' +
-      '<input type="radio" name="' + name + '" value="' + it.v + '">' +
-      '<span><strong>' + it.v + '</strong><br><small style="color:var(--muted)">' + it.d + '</small></span>' +
-      (it.priority ? '<span class="star">&#9733; PRIORITY</span>' : '') + '</label>';
-  }).join('');
-  el(containerId).innerHTML = html;
-}
-function renderChecks(containerId, items, name) {
-  el(containerId).innerHTML = items.map(function (v) {
-    return '<label class="opt"><input type="checkbox" name="' + name + '" value="' + v.replace(/"/g, '&quot;') + '"><span>' + v + '</span></label>';
-  }).join('');
-}
-renderRadios('sectorOpts', SECTORS, 'sector');
-renderChecks('prodCurrentOpts', PRODUCTS, 'productsCurrent');
-renderChecks('prodKeenOpts', PRODUCTS.filter(function (p) { return p !== 'None of the above'; }), 'productsKeen');
-renderChecks('projectOpts', PROJECTS, 'projects');
-
-// Visual checked state + "Other" text reveal
-document.addEventListener('change', function (e) {
-  if (e.target.matches('input[type=radio], input[type=checkbox]')) {
-    var name = e.target.name;
-    document.querySelectorAll('input[name="' + name + '"]').forEach(function (i) {
-      i.closest('label.opt').classList.toggle('checked', i.checked);
-    });
-    if (name === 'productsCurrent') el('prodCurrentOtherWrap').style.display = checkedVals('productsCurrent').indexOf('Other') > -1 ? 'block' : 'none';
-    if (name === 'productsKeen') el('prodKeenOtherWrap').style.display = checkedVals('productsKeen').indexOf('Other') > -1 ? 'block' : 'none';
-  }
-});
-
-function checkedVals(name) {
-  return Array.prototype.map.call(document.querySelectorAll('input[name="' + name + '"]:checked'), function (i) { return i.value; });
-}
-function validPhone(p) {
-  var d = p.replace(/\D/g, '');
-  return /^(60\d{8,9}|0\d{9,10})$/.test(d);
-}
-function showErr(groupEl, on) {
-  var e = groupEl.querySelector('.err');
-  if (e) e.style.display = on ? 'block' : 'none';
-  if (on) groupEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+function getFields() {
+  try { return JSON.parse(localStorage.getItem('wcd_form_fields') || '[]'); }
+  catch (e) { return []; }
 }
 
-function collect() {
-  var pc = checkedVals('productsCurrent');
-  if (pc.indexOf('Other') > -1 && el('prodCurrentOther').value.trim()) pc.push('Other: ' + el('prodCurrentOther').value.trim());
-  var pk = checkedVals('productsKeen');
-  if (pk.indexOf('Other') > -1 && el('prodKeenOther').value.trim()) pk.push('Other: ' + el('prodKeenOther').value.trim());
-  return {
-    name: el('name').value.trim(), company: el('company').value.trim(),
-    phone: el('phone').value.trim(), email: el('email').value.trim(),
-    location: el('location').value.trim(),
-    sector: (document.querySelector('input[name=sector]:checked') || {}).value || '',
-    role: el('role').value, timeline: el('timeline').value, urgency: el('urgency').value,
-    productsCurrent: pc.join('; '), productsKeen: pk.join('; '),
-    projects: checkedVals('projects').join('; '),
-    source: 'booth', ts: new Date().toISOString()
-  };
+function renderForm() {
+  FIELDS = getFields();
+  if (!FIELDS.length) { el('fieldsContainer').innerHTML = '<p>No form fields configured</p>'; return; }
+
+  var html = '';
+  FIELDS.forEach(function (f) {
+    var reqMark = f.required ? '<span class="req">*</span>' : '';
+    var hint = f.help ? '<div class="hint">' + f.help + '</div>' : '';
+    var label = '<h2>' + f.label + ' ' + reqMark + '</h2>';
+    var fieldHtml = '';
+
+    if (f.type === 'radio') {
+      fieldHtml = '<div class="opts">' + f.options.map(function (o) {
+        return '<label class="opt"><input type="radio" name="' + f.name + '" value="' + o.replace(/"/g, '&quot;') + '"><span>' + o + '</span></label>';
+      }).join('') + '</div>';
+    } else if (f.type === 'checkbox') {
+      fieldHtml = '<div class="opts">' + f.options.map(function (o) {
+        return '<label class="opt"><input type="checkbox" name="' + f.name + '" value="' + o.replace(/"/g, '&quot;') + '"><span>' + o + '</span></label>';
+      }).join('') + '</div>';
+    } else if (f.type === 'dropdown') {
+      fieldHtml = '<select id="' + f.name + '" name="' + f.name + '"><option value="">Select...</option>' +
+        f.options.map(function (o) { return '<option value="' + o.replace(/"/g, '&quot;') + '">' + o + '</option>'; }).join('') + '</select>';
+    } else if (f.type === 'number' || f.type === 'date') {
+      fieldHtml = '<input type="' + f.type + '" id="' + f.name + '" name="' + f.name + '" style="width:100%;padding:16px 14px;font-size:17px;border:2px solid #e2e1da;border-radius:12px;background:#fff;color:var(--text)">';
+    } else {
+      fieldHtml = '<input type="' + f.type + '" id="' + f.name + '" name="' + f.name + '" style="width:100%;padding:16px 14px;font-size:17px;border:2px solid #e2e1da;border-radius:12px;background:#fff;color:var(--text)">';
+    }
+
+    html += '<div class="card" data-field="' + f.name + '">' + label + hint + fieldHtml + '<div class="err" style="display:none">This field is required</div></div>';
+  });
+
+  el('fieldsContainer').innerHTML = html;
+  attachEventListeners();
 }
 
-function validate(d) {
-  var ok = true;
-  var groups = document.querySelectorAll('[data-group]');
-  groups.forEach(function (g) { g.querySelectorAll('.err').forEach(function (e) { e.style.display = 'none'; }); });
-  function fail(sel, fieldIdx) {
-    var g = document.querySelector('[data-group="' + sel + '"]');
-    if (sel === 'contact') {
-      g.querySelectorAll('.field')[fieldIdx].querySelector('.err').style.display = 'block';
-      if (ok) g.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    } else showErr(g, true);
-    ok = false;
-  }
-  if (!d.sector) fail('sector');
-  if (!d.role) fail('role');
-  if (!d.timeline) fail('timeline');
-  if (!d.urgency) fail('urgency');
-  if (!d.name) fail('contact', 0);
-  if (!d.company) fail('contact', 1);
-  if (!d.phone || !validPhone(d.phone)) fail('contact', 2);
-  if (d.email && !/^\S+@\S+\.\S+$/.test(d.email)) fail('contact', 3);
-  return ok;
+function attachEventListeners() {
+  document.addEventListener('change', function (e) {
+    if (e.target.matches('input[type=radio], input[type=checkbox]')) {
+      var label = e.target.closest('label.opt');
+      if (label) label.classList.toggle('checked', e.target.checked);
+    }
+  });
 }
 
-/* ---------- Offline-safe queue: never lose a lead ---------- */
-var QKEY = 'wcd_lead_queue';
 function getQueue() { try { return JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch (e) { return []; } }
 function setQueue(q) { localStorage.setItem(QKEY, JSON.stringify(q)); updateBadge(); }
 function updateBadge() {
@@ -314,66 +172,105 @@ function updateBadge() {
   b.style.display = n ? 'inline' : 'none';
   b.textContent = n + ' lead' + (n > 1 ? 's' : '') + ' queued (will auto-send)';
 }
+
+function collect() {
+  var data = { source: 'booth', ts: new Date().toISOString() };
+  FIELDS.forEach(function (f) {
+    if (f.type === 'checkbox') {
+      data[f.name] = Array.prototype.map.call(document.querySelectorAll('input[name="' + f.name + '"]:checked'), function (i) { return i.value; }).join('; ');
+    } else if (f.type === 'radio') {
+      data[f.name] = (document.querySelector('input[name="' + f.name + '"]:checked') || {}).value || '';
+    } else {
+      data[f.name] = (el(f.name) || {}).value || '';
+    }
+  });
+  return data;
+}
+
+function validate(d) {
+  var ok = true;
+  document.querySelectorAll('.err').forEach(function (e) { e.style.display = 'none'; });
+  FIELDS.forEach(function (f) {
+    if (!f.required) return;
+    var val = d[f.name];
+    var isEmpty = !val || val.trim() === '';
+    if (isEmpty) {
+      var card = document.querySelector('[data-field="' + f.name + '"]');
+      if (card) {
+        card.querySelector('.err').style.display = 'block';
+        if (ok) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      ok = false;
+    }
+    if (f.type === 'email' && val && !/^\S+@\S+\.\S+$/.test(val)) {
+      var card = document.querySelector('[data-field="' + f.name + '"]');
+      if (card) card.querySelector('.err').textContent = 'Enter a valid email';
+      ok = false;
+    }
+    if (f.type === 'tel' && val) {
+      var d2 = val.replace(/\D/g, '');
+      if (!/^(60\d{8,9}|0\d{9,10})$/.test(d2)) {
+        var card = document.querySelector('[data-field="' + f.name + '"]');
+        if (card) card.querySelector('.err').textContent = 'Enter a valid Malaysian number';
+        ok = false;
+      }
+    }
+  });
+  return ok;
+}
+
+function waMessage(d) {
+  var prefix = localStorage.getItem('wcd_wa_prefix') || 'Hi WCD,\n\n';
+  var suffix = localStorage.getItem('wcd_wa_suffix') || '\n\nLooking forward to hearing from you!';
+  var details = '';
+  FIELDS.forEach(function (f) {
+    if (f.type !== 'radio' && f.type !== 'checkbox' && f.type !== 'dropdown') return;
+    if (d[f.name]) details += f.label + ': ' + d[f.name] + '\n';
+  });
+  return 'https://wa.me/' + WCD_WHATSAPP + '?text=' + encodeURIComponent(prefix + details + suffix);
+}
+
 function sendLead(d) {
   var body = new URLSearchParams(d).toString();
   return fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body })
     .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
 }
+
 function flushQueue() {
   var q = getQueue();
   if (!q.length) return;
-  var d = q[0];
-  sendLead(d).then(function () { var q2 = getQueue(); q2.shift(); setQueue(q2); flushQueue(); })
-    .catch(function () { /* still offline; retry later */ });
+  sendLead(q[0]).then(function () { var q2 = getQueue(); q2.shift(); setQueue(q2); flushQueue(); })
+    .catch(function () {});
 }
+
+function resetForm() {
+  el('thanks').style.display = 'none';
+  document.querySelectorAll('input[type=radio], input[type=checkbox], input[type=text], input[type=tel], input[type=email], input[type=number], input[type=date], select').forEach(function (i) {
+    if (i.type === 'radio' || i.type === 'checkbox') { i.checked = false; if (i.closest) { var l = i.closest('label.opt'); if (l) l.classList.remove('checked'); } }
+    else i.value = '';
+  });
+  window.scrollTo(0, 0);
+}
+
+renderForm();
 setInterval(flushQueue, 20000);
 window.addEventListener('online', flushQueue);
-updateBadge(); flushQueue();
+updateBadge();
+flushQueue();
 
-/* ---------- Submit & thank-you flow ---------- */
-function waMessage(d) {
-  var prefix = localStorage.getItem('wcd_wa_prefix') || 'Hi WCD,\n\n';
-  var suffix = localStorage.getItem('wcd_wa_suffix') || '\n\nLooking forward to hearing from you!';
-
-  var details = 'Name: ' + d.name + '\n' +
-    'Company: ' + d.company + '\n' +
-    'Sector: ' + d.sector + '\n' +
-    (d.productsKeen ? 'Interested in: ' + d.productsKeen + '\n' : '') +
-    (d.projects ? 'Projects: ' + d.projects + '\n' : '') +
-    'Timeline: ' + d.timeline + '\n' +
-    'Follow-up: ' + d.urgency;
-
-  var msg = prefix + details + suffix;
-  return 'https://wa.me/' + WCD_WHATSAPP + '?text=' + encodeURIComponent(msg);
-}
-var cdTimer = null;
 el('submitBtn').addEventListener('click', function () {
   var d = collect();
   if (!validate(d)) return;
-  // Queue first, then try to send — guarantees no loss.
   var q = getQueue(); q.push(d); setQueue(q);
   flushQueue();
-  // Thank-you screen
-  el('thanksName').textContent = d.name.split(' ')[0];
+  el('thanksName').textContent = (d.name || 'Friend').split(' ')[0];
   el('waLink').href = waMessage(d);
   el('thanks').style.display = 'flex';
   var s = RESET_SECONDS;
   el('cd').textContent = s;
   clearInterval(cdTimer);
-  cdTimer = setInterval(function () {
-    s--; el('cd').textContent = s;
-    if (s <= 0) { clearInterval(cdTimer); resetForm(); }
-  }, 1000);
+  cdTimer = setInterval(function () { s--; el('cd').textContent = s; if (s <= 0) { clearInterval(cdTimer); resetForm(); } }, 1000);
 });
-function resetForm() {
-  el('thanks').style.display = 'none';
-  document.querySelectorAll('input[type=radio], input[type=checkbox]').forEach(function (i) { i.checked = false; i.closest('label.opt').classList.remove('checked'); });
-  document.querySelectorAll('input[type=text], input[type=tel], input[type=email]').forEach(function (i) { i.value = ''; });
-  ['role', 'timeline', 'urgency'].forEach(function (id) { el(id).value = ''; });
-  el('prodCurrentOtherWrap').style.display = 'none';
-  el('prodKeenOtherWrap').style.display = 'none';
-  window.scrollTo(0, 0);
-}
 </script>
 </body>
 </html>
