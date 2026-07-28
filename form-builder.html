@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WCD — Form Builder</title>
+<style>
+  :root {
+    --brand: #1a1a2e; --accent: #c9a227; --bg: #f1f2f6; --card: #fff;
+    --text: #1a1a2e; --muted: #6b6b7b; --green: #1f9d55; --red: #c0392b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+  header { text-align: center; margin-bottom: 32px; }
+  .logo { font-size: 24px; font-weight: 800; letter-spacing: 2px; }
+  .logo span { color: var(--accent); }
+
+  #gate { display: none; }
+  #gate.show { display: flex !important; position: fixed; inset: 0; background: var(--bg); z-index: 100; align-items: center; justify-content: center; padding: 24px; }
+  #gate .box { background: var(--card); border-radius: 12px; padding: 32px; width: 340px; text-align: center; }
+  #gate input { width: 100%; padding: 12px; font-size: 16px; border: 2px solid #ddd; border-radius: 10px; margin-bottom: 16px; }
+  #gate button { width: 100%; padding: 12px; background: var(--brand); color: #fff; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; }
+
+  #app { display: none; }
+  #app.show { display: block; }
+  .panel { background: var(--card); border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+  .panel h2 { font-size: 18px; margin-bottom: 16px; }
+  .btn { padding: 12px 18px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px; }
+  .btn.primary { background: var(--brand); color: #fff; width: 100%; }
+  .btn.secondary { background: #e8e8e8; color: var(--text); }
+  .btn.success { background: var(--green); color: #fff; }
+  .btn.danger { background: var(--red); color: #fff; }
+  .btn.sm { padding: 8px 12px; font-size: 12px; width: auto; }
+  .success-msg { background: #eaf5e9; color: var(--green); padding: 12px; border-radius: 8px; margin-bottom: 16px; display: none; font-size: 14px; font-weight: 600; }
+
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  .field input, .field select, .field textarea { width: 100%; padding: 10px; font-size: 14px; border: 2px solid #ddd; border-radius: 8px; font-family: inherit; }
+  .field textarea { resize: vertical; min-height: 80px; }
+
+  .fields-list { margin-top: 16px; }
+  .field-item { background: #f9f9f9; border: 2px solid #e0e0e0; border-radius: 10px; padding: 16px; margin-bottom: 12px; cursor: grab; }
+  .field-item.dragging { opacity: 0.5; }
+  .field-item.required .req-badge { color: var(--red); }
+  .field-item.required .req-badge::before { content: "* "; font-weight: 700; }
+  .field-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; gap: 12px; }
+  .field-header .title { font-weight: 600; flex: 1; }
+  .field-badges { display: flex; gap: 6px; flex-wrap: wrap; }
+  .badge { font-size: 11px; background: #ddd; padding: 4px 8px; border-radius: 4px; white-space: nowrap; }
+  .badge.type { background: #e8f0fa; color: var(--brand); }
+  .badge.req { background: #ffe8e8; color: var(--red); }
+  .field-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .field-actions .btn { margin: 0; }
+
+  /* Modal */
+  #modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 200; align-items: center; justify-content: center; padding: 24px; overflow-y: auto; }
+  #modal.show { display: flex; }
+  #modal .box { background: var(--card); border-radius: 12px; padding: 32px; max-width: 500px; width: 100%; max-height: 90vh; overflow-y: auto; }
+  #modal h2 { margin-bottom: 20px; }
+  #modal .field { margin-bottom: 16px; }
+  #modal .options-input { background: #f5f5f5; padding: 12px; border-radius: 8px; }
+  #modal .option-item { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+  #modal .option-item input { flex: 1; padding: 8px; font-size: 13px; border: 1px solid #ddd; border-radius: 6px; }
+  #modal .option-item button { padding: 6px 12px; font-size: 12px; }
+  #modal .modal-actions { display: flex; gap: 10px; margin-top: 24px; }
+  #modal .modal-actions .btn { margin: 0; flex: 1; }
+
+  .drag-hint { color: var(--muted); font-size: 12px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="logo">WCD <span>Form</span> Builder</div>
+    <p style="color:var(--muted);font-size:14px;margin-top:4px">Drag to reorder • Click Edit to change fields</p>
+  </header>
+
+  <!-- LOGIN -->
+  <div id="gate" class="show">
+    <div class="box">
+      <h2>Admin Access</h2>
+      <p style="color:var(--muted);margin-bottom:16px;font-size:14px">Enter password</p>
+      <input type="password" id="pw" placeholder="Password" autocomplete="off">
+      <button onclick="tryLogin()">Enter</button>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app">
+    <div class="success-msg" id="successMsg">✓ Saved!</div>
+
+    <div class="panel">
+      <h2>📋 Form Fields</h2>
+      <p style="color:var(--muted);font-size:13px;margin-bottom:14px"><span class="drag-hint">🔄 drag to reorder</span></p>
+      <div id="fieldsList" class="fields-list"></div>
+      <button class="btn primary" onclick="addField()">+ Add New Field</button>
+    </div>
+
+    <div class="panel">
+      <h2>👁️ Preview</h2>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:12px">Changes take effect immediately.</p>
+      <a href="./form/index.html" target="_blank" class="btn secondary">Open Booth Form</a>
+    </div>
+
+    <div class="panel" style="border-left: 4px solid var(--red);">
+      <h2 style="color:var(--red)">⚠️ Reset</h2>
+      <button class="btn secondary" onclick="if(confirm('Reset to original fields?')) { resetToDefault(); }">Reset All Fields</button>
+    </div>
+
+    <button class="btn secondary" style="width:100%" onclick="logOut()">Log Out</button>
+  </div>
+</div>
+
+<!-- FIELD EDITOR MODAL -->
+<div id="modal">
+  <div class="box">
+    <h2 id="modalTitle">Edit Field</h2>
+
+    <div class="field">
+      <label>Label (what visitors see)</label>
+      <input type="text" id="editLabel" placeholder="e.g., Your Email">
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label>Field Name (internal)</label>
+        <input type="text" id="editName" placeholder="field_name" disabled style="background:#f5f5f5">
+      </div>
+      <div class="field">
+        <label>Field Type</label>
+        <select id="editType" onchange="updateFieldTypeUI()">
+          <option value="text">Text</option>
+          <option value="email">Email</option>
+          <option value="tel">Phone</option>
+          <option value="number">Number</option>
+          <option value="date">Date</option>
+          <option value="radio">Radio (single choice)</option>
+          <option value="checkbox">Checkbox (multi-select)</option>
+          <option value="dropdown">Dropdown</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Help Text (optional)</label>
+      <input type="text" id="editHelp" placeholder="e.g., We'll use this to follow up">
+    </div>
+
+    <div class="field">
+      <label style="display:flex;align-items:center;gap:8px;font-weight:normal">
+        <input type="checkbox" id="editRequired">
+        <span>Required field</span>
+      </label>
+    </div>
+
+    <div id="optionsSection" style="display:none">
+      <div class="field">
+        <label>Options (one per line)</label>
+        <textarea id="editOptions" placeholder="Option 1&#10;Option 2&#10;Option 3"></textarea>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" onclick="saveFieldEdit()">Save</button>
+      <button class="btn danger" onclick="deleteCurrentField()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var ADMIN_PW = localStorage.getItem('wcd_admin_pw') || 'admin123';
+var editingIdx = -1;
+var draggedIdx = -1;
+
+var DEFAULT_FIELDS = [
+  { id: 1, name: 'sector', label: '1. Your Primary Sector', type: 'radio', required: true, help: 'Pick one', options: ['Commercial', 'Hospitality', 'Healthcare', 'Residential', 'Education', 'Other'] },
+  { id: 2, name: 'role', label: '2. Your Role', type: 'dropdown', required: true, help: 'Pick one', options: ['Architect', 'Interior Designer / Consultant', 'Contractor / Purchasing Manager', 'Project Manager', 'Specifier / Buyer', 'Developer / Owner', 'Dealer / Distributor', 'Other'] },
+  { id: 3, name: 'productsCurrent', label: '3. Products You Currently Use', type: 'checkbox', required: false, help: 'Tick all that apply', options: ['Wallpapers (standard)', 'Fabric-backed wallpapers', 'Custom print wallcoverings (VÉLLANO)', 'Vinyl sheet flooring', 'Axminster/wool carpets', 'Blinds (roller, vertical, blackout)', 'Curtains / soft furnishings', 'Upholstery fabrics', 'None of the above', 'Other'] },
+  { id: 4, name: 'productsKeen', label: '4. Products You\'re Keen On', type: 'checkbox', required: false, help: 'Which would you like to explore?', options: ['Wallpapers (standard)', 'Fabric-backed wallpapers', 'Custom print wallcoverings (VÉLLANO)', 'Vinyl sheet flooring', 'Axminster/wool carpets', 'Blinds (roller, vertical, blackout)', 'Curtains / soft furnishings', 'Upholstery fabrics', 'Other'] },
+  { id: 5, name: 'projects', label: '5. Projects Currently Working On / Upcoming', type: 'checkbox', required: false, help: 'Tick all that apply', options: ['Refurbishment / renovation of existing space', 'New build / fit-out', 'Maintenance / replacement refresh', 'One-off / bespoke specification', 'Tender / RFQ stage', 'Exploring options / planning phase'] },
+  { id: 6, name: 'timeline', label: '6. Project Timeline', type: 'dropdown', required: true, help: 'Pick one', options: ['Immediate / within 1 month', '1–3 months', '3–6 months', '6–12 months', 'Just exploring / no fixed timeline'] },
+  { id: 7, name: 'urgency', label: '7. How Soon Should We Follow Up?', type: 'dropdown', required: true, help: 'Pick one', options: ['ASAP / call me ASAP', 'Within 1 week', 'Within 2 weeks', 'Within a month', 'Just send me catalogues / low-touch follow-up', "Don't contact me (just for analytics)"] },
+  { id: 8, name: 'name', label: 'Name', type: 'text', required: true, help: '', options: [] },
+  { id: 9, name: 'company', label: 'Company', type: 'text', required: true, help: '', options: [] },
+  { id: 10, name: 'phone', label: 'Phone', type: 'tel', required: true, help: 'Malaysian format', options: [] },
+  { id: 11, name: 'email', label: 'Email', type: 'email', required: false, help: '', options: [] },
+  { id: 12, name: 'location', label: 'Project location / city', type: 'text', required: false, help: '', options: [] }
+];
+
+function tryLogin() {
+  if (document.getElementById('pw').value === ADMIN_PW) {
+    sessionStorage.setItem('wcd_formbuilder_ok', '1');
+    unlock();
+  } else alert('Wrong password');
+}
+document.getElementById('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryLogin(); });
+
+function unlock() {
+  document.getElementById('gate').classList.remove('show');
+  document.getElementById('app').classList.add('show');
+  render();
+}
+if (sessionStorage.getItem('wcd_formbuilder_ok') === '1') unlock();
+
+function getFields() { try { return JSON.parse(localStorage.getItem('wcd_form_fields') || JSON.stringify(DEFAULT_FIELDS)); } catch (e) { return DEFAULT_FIELDS; } }
+function saveFields(fields) { localStorage.setItem('wcd_form_fields', JSON.stringify(fields)); showSuccess(); render(); }
+function showSuccess() { var m = document.getElementById('successMsg'); m.style.display = 'block'; setTimeout(function () { m.style.display = 'none'; }, 2000); }
+
+function render() {
+  var fields = getFields();
+  var html = fields.map(function (f, i) {
+    return '<div class="field-item' + (f.required ? ' required' : '') + '" draggable="true" ondragstart="dragStart(' + i + ')" ondragover="dragOver()" ondrop="drop(' + i + ')" ondragend="dragEnd()">' +
+      '<div class="field-header">' +
+      '<div><div class="title">' + f.label + '</div><div class="drag-hint">☰ drag to move</div></div>' +
+      '<div class="field-badges">' +
+      '<span class="badge type">' + f.type + '</span>' +
+      (f.required ? '<span class="badge req">required</span>' : '<span class="badge">optional</span>') +
+      '</div></div>' +
+      (f.options.length ? '<div style="font-size:12px;color:var(--muted);margin-bottom:10px">Options: ' + f.options.slice(0, 3).join(', ') + (f.options.length > 3 ? '...' : '') + '</div>' : '') +
+      '<div class="field-actions">' +
+      '<button class="btn sm secondary" onclick="editField(' + i + ')">✏️ Edit</button>' +
+      '<button class="btn sm danger" onclick="deleteField(' + i + ')">🗑️ Delete</button>' +
+      '</div></div>';
+  }).join('');
+  document.getElementById('fieldsList').innerHTML = html || '<p style="color:var(--muted)">No fields</p>';
+}
+
+function dragStart(i) { draggedIdx = i; }
+function dragOver() { return false; }
+function drop(i) { if (draggedIdx !== i && draggedIdx !== -1) { var f = getFields(); var tmp = f[draggedIdx]; f[draggedIdx] = f[i]; f[i] = tmp; saveFields(f); } }
+function dragEnd() { draggedIdx = -1; }
+
+function updateFieldTypeUI() {
+  var type = document.getElementById('editType').value;
+  var hasOptions = ['radio', 'checkbox', 'dropdown'].indexOf(type) > -1;
+  document.getElementById('optionsSection').style.display = hasOptions ? 'block' : 'none';
+}
+
+function addField() {
+  var fields = getFields();
+  var newId = Math.max(...fields.map(f => f.id), 0) + 1;
+  var label = prompt('Field label:', 'New Question');
+  if (!label) return;
+  fields.push({ id: newId, name: 'field_' + newId, label: label, type: 'text', required: false, help: '', options: [] });
+  saveFields(fields);
+  editField(fields.length - 1);
+}
+
+function editField(idx) {
+  editingIdx = idx;
+  var f = getFields()[idx];
+  document.getElementById('modalTitle').textContent = 'Edit: ' + f.label;
+  document.getElementById('editLabel').value = f.label;
+  document.getElementById('editName').value = f.name;
+  document.getElementById('editType').value = f.type;
+  document.getElementById('editHelp').value = f.help || '';
+  document.getElementById('editRequired').checked = f.required;
+  document.getElementById('editOptions').value = (f.options || []).join('\n');
+  updateFieldTypeUI();
+  document.getElementById('modal').classList.add('show');
+}
+
+function saveFieldEdit() {
+  var fields = getFields();
+  var f = fields[editingIdx];
+  f.label = document.getElementById('editLabel').value;
+  f.type = document.getElementById('editType').value;
+  f.help = document.getElementById('editHelp').value;
+  f.required = document.getElementById('editRequired').checked;
+  f.options = document.getElementById('editOptions').value.split('\n').filter(o => o.trim()).map(o => o.trim());
+  saveFields(fields);
+  closeModal();
+}
+
+function deleteField(idx) {
+  if (!confirm('Delete this field?')) return;
+  var fields = getFields();
+  fields.splice(idx, 1);
+  saveFields(fields);
+}
+
+function deleteCurrentField() {
+  if (!confirm('Delete this field?')) return;
+  deleteField(editingIdx);
+  closeModal();
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('show');
+  editingIdx = -1;
+}
+
+function resetToDefault() {
+  localStorage.setItem('wcd_form_fields', JSON.stringify(DEFAULT_FIELDS));
+  showSuccess(); render();
+}
+
+function logOut() {
+  sessionStorage.removeItem('wcd_formbuilder_ok');
+  location.reload();
+}
+
+document.getElementById('modal').addEventListener('click', function (e) { if (e.target === this) closeModal(); });
+</script>
+</body>
+</html>

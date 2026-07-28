@@ -1,0 +1,13 @@
+# Ignore home directory files
+../
+../../
+../../../
+
+# Common OS files
+.DS_Store
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+node_modules/

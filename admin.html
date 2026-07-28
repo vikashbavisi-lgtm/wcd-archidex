@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WCD Archidex 2026 — Admin Panel</title>
+<style>
+  :root {
+    --brand: #1a1a2e; --accent: #c9a227; --bg: #f1f2f6; --card: #fff;
+    --text: #1a1a2e; --muted: #6b6b7b; --green: #1f9d55; --red: #c0392b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  .wrap { max-width: 600px; margin: 0 auto; padding: 24px 16px; }
+  header { text-align: center; margin-bottom: 32px; }
+  .logo { font-size: 24px; font-weight: 800; letter-spacing: 2px; }
+  .logo span { color: var(--accent); }
+  .sub { color: var(--muted); font-size: 14px; margin-top: 4px; }
+
+  #gate { display: none; }
+  #gate.show { display: block; }
+  #gate .box { background: var(--card); border-radius: 12px; padding: 32px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+  #gate h2 { margin-bottom: 16px; }
+  #gate input { width: 100%; padding: 12px; font-size: 16px; border: 2px solid #ddd; border-radius: 10px; margin-bottom: 16px; }
+  #gate button { width: 100%; padding: 12px; background: var(--brand); color: #fff; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; }
+  #gate .wrong { color: var(--red); font-size: 13px; margin-bottom: 10px; display: none; }
+
+  #app { display: none; }
+  #app.show { display: block; }
+  .panel { background: var(--card); border-radius: 12px; padding: 24px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+  .panel h2 { font-size: 18px; margin-bottom: 16px; }
+  .field { margin-bottom: 18px; }
+  .field label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 6px; }
+  .field input { width: 100%; padding: 12px; font-size: 16px; border: 2px solid #ddd; border-radius: 10px; }
+  .field input:focus { outline: none; border-color: var(--brand); }
+  .hint { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .btn { padding: 12px 18px; border: none; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px; }
+  .btn.primary { background: var(--brand); color: #fff; width: 100%; }
+  .btn.secondary { background: #e8e8e8; color: var(--text); }
+  .btn.success { background: var(--green); color: #fff; }
+  .row { display: flex; gap: 10px; }
+  .row .btn { flex: 1; }
+  .info { background: #eef2f0; border-left: 4px solid var(--green); padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; font-size: 14px; }
+  .info strong { color: var(--green); }
+  .success-msg { background: #eaf5e9; color: var(--green); padding: 12px; border-radius: 8px; margin-bottom: 16px; display: none; font-size: 14px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="logo">WCD <span>Admin</span></div>
+    <div class="sub">Manage Archidex 2026 settings</div>
+  </header>
+
+  <!-- LOGIN GATE -->
+  <div id="gate" class="show">
+    <div class="box">
+      <h2>Admin Access</h2>
+      <p style="color:var(--muted);margin-bottom:16px;font-size:14px">Set a password below. On first load, use password <code style="background:#f0f0f0;padding:2px 6px;border-radius:4px">admin123</code></p>
+      <div class="wrong" id="pwWrong">Wrong password, try again.</div>
+      <input type="password" id="pw" placeholder="Password" autocomplete="off">
+      <button onclick="tryAdminLogin()">Enter Admin Panel</button>
+    </div>
+  </div>
+
+  <!-- ADMIN PANEL -->
+  <div id="app">
+    <div class="success-msg" id="successMsg">✓ Settings saved!</div>
+
+    <!-- WhatsApp -->
+    <div class="panel">
+      <h2>📱 WhatsApp Business Number</h2>
+      <div class="info"><strong>Used for:</strong> pre-filled chat link on the booth form (field 3)</div>
+      <div class="field">
+        <label>Phone number (digits only, e.g. 60123498710)</label>
+        <input type="text" id="whatsapp" placeholder="60123498710" autocomplete="off">
+        <div class="hint">Malaysian format: 60 prefix + area + number, no spaces or +</div>
+      </div>
+      <button class="btn primary" onclick="saveWhatsApp()">Save WhatsApp Number</button>
+    </div>
+
+    <!-- WhatsApp Message Template -->
+    <div class="panel">
+      <h2>💬 WhatsApp Message Template</h2>
+      <div class="info"><strong>Used for:</strong> custom opening and closing message in WhatsApp chat link</div>
+      <div class="field">
+        <label>Message prefix (greeting)</label>
+        <textarea id="waPrefixInput" placeholder="Hi WCD," style="width:100%;padding:12px;border:2px solid #ddd;border-radius:10px;font-family:monospace;min-height:80px;resize:vertical"></textarea>
+        <div class="hint">Shown at the top of the WhatsApp message. Use line breaks (\n becomes a new line in the actual message).</div>
+      </div>
+      <div class="field">
+        <label>Message suffix (closing)</label>
+        <textarea id="waSuffixInput" placeholder="Looking forward to hearing from you!" style="width:100%;padding:12px;border:2px solid #ddd;border-radius:10px;font-family:monospace;min-height:80px;resize:vertical"></textarea>
+        <div class="hint">Shown at the bottom after the lead details.</div>
+      </div>
+      <button class="btn primary" onclick="saveWATemplate()">Save WhatsApp Message Template</button>
+    </div>
+
+    <!-- Form Reset Timer -->
+    <div class="panel">
+      <h2>⏱️ Form Reset Timer</h2>
+      <div class="info"><strong>Used for:</strong> how long the thank-you screen displays before form resets (important for slow wifi at booth)</div>
+      <div class="field">
+        <label>Seconds before form auto-resets (after submit)</label>
+        <input type="number" id="resetSeconds" placeholder="15" min="5" max="120" autocomplete="off">
+        <div class="hint">Minimum 5 seconds, maximum 120. If wifi is slow, increase this (e.g. 30-60 seconds).</div>
+      </div>
+      <button class="btn primary" onclick="saveResetTimer()">Save Reset Timer</button>
+    </div>
+
+    <!-- Dashboard Password -->
+    <div class="panel">
+      <h2>🔐 Dashboard Password</h2>
+      <div class="info"><strong>Used for:</strong> accessing the live manager dashboard (field 3)</div>
+      <div class="field">
+        <label>New password</label>
+        <input type="password" id="newpw" placeholder="Enter a secure password" autocomplete="off">
+        <div class="hint">Managers will use this to log into the live dashboard. Min 6 chars.</div>
+      </div>
+      <div class="field">
+        <label>Confirm password</label>
+        <input type="password" id="confirmpw" placeholder="Confirm it" autocomplete="off">
+      </div>
+      <button class="btn primary" onclick="savePassword()">Update Dashboard Password</button>
+    </div>
+
+    <!-- Admin Password -->
+    <div class="panel">
+      <h2>🛡️ Admin Panel Password</h2>
+      <div class="info"><strong>Used for:</strong> accessing this admin panel</div>
+      <div class="field">
+        <label>New admin password</label>
+        <input type="password" id="newadminpw" placeholder="Enter a new password" autocomplete="off">
+        <div class="hint">For logging into this admin panel next time. Min 6 chars.</div>
+      </div>
+      <div class="field">
+        <label>Confirm password</label>
+        <input type="password" id="confirmadminpw" placeholder="Confirm it" autocomplete="off">
+      </div>
+      <button class="btn primary" onclick="saveAdminPassword()">Update Admin Password</button>
+    </div>
+
+    <!-- Links & Actions -->
+    <div class="panel">
+      <h2>🔗 Quick Links</h2>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:14px">Open these in new tabs to manage your system:</p>
+      <div class="row">
+        <a href="https://docs.google.com/spreadsheets/u/0/?ftv=1&folder=0AHqPYKIDx03JUk9PVA" target="_blank" rel="noopener" class="btn secondary">📊 View Google Sheet</a>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <a href="https://script.google.com/macros/d/AKfycbxosi8i54O25LPpZ6i3qpd8xAoaal45TBKYk9hyT7EBplEJkpKKZLPaGD7xIw7NNymy/edit" target="_blank" rel="noopener" class="btn secondary">⚙️ Edit Apps Script</a>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <a href="./form/index.html" target="_blank" rel="noopener" class="btn secondary">📝 Booth Form</a>
+        <a href="./dashboard/index.html" target="_blank" rel="noopener" class="btn secondary">📈 Dashboard</a>
+      </div>
+    </div>
+
+    <!-- Danger Zone -->
+    <div class="panel" style="border-left: 4px solid var(--red);">
+      <h2 style="color:var(--red)">⚠️ Danger Zone</h2>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:14px">Clear all stored settings (resets to defaults). Use only if something is broken.</p>
+      <button class="btn secondary" onclick="if(confirm('Really clear all settings? Form/dashboard will revert to defaults.')) { localStorage.clear(); location.reload(); }">Clear All Settings</button>
+    </div>
+
+    <!-- Current Values (read-only) -->
+    <div class="panel" style="background:#f9f9f9">
+      <h2 style="font-size:14px;color:var(--muted)">Current Settings (stored locally)</h2>
+      <pre style="font-size:11px;color:var(--muted);background:#fff;padding:10px;border-radius:6px;overflow-x:auto">WhatsApp: <span id="displayWA">–</span>
+Dashboard PW: <span id="displayDash">–</span>
+Admin PW: <span id="displayAdmin">–</span></pre>
+    </div>
+
+    <button class="btn secondary" style="width:100%" onclick="logOut()">Log Out</button>
+  </div>
+</div>
+
+<script>
+var ADMIN_PASSWORD_KEY = 'wcd_admin_pw';
+var DEFAULT_ADMIN_PW = 'admin123';
+
+function tryAdminLogin() {
+  var pw = document.getElementById('pw').value;
+  var stored = localStorage.getItem(ADMIN_PASSWORD_KEY) || DEFAULT_ADMIN_PW;
+  if (pw === stored) {
+    sessionStorage.setItem('wcd_admin_ok', '1');
+    unlock();
+  } else {
+    document.getElementById('pwWrong').style.display = 'block';
+  }
+}
+
+document.getElementById('pw').addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') tryAdminLogin();
+});
+
+function unlock() {
+  document.getElementById('gate').classList.remove('show');
+  document.getElementById('app').classList.add('show');
+  display();
+}
+
+if (sessionStorage.getItem('wcd_admin_ok') === '1') unlock();
+
+function display() {
+  var wa = localStorage.getItem('wcd_whatsapp') || '60123498710';
+  var dash = localStorage.getItem('wcd_dash_pw') || 'WCD-Archidex-2026';
+  var admin = localStorage.getItem(ADMIN_PASSWORD_KEY) || '(default: ' + DEFAULT_ADMIN_PW + ')';
+  var waPrefix = localStorage.getItem('wcd_wa_prefix') || 'Hi WCD,\n\n';
+  var waSuffix = localStorage.getItem('wcd_wa_suffix') || '\n\nLooking forward to hearing from you!';
+  var resetSeconds = localStorage.getItem('wcd_reset_seconds') || '15';
+  document.getElementById('displayWA').textContent = wa;
+  document.getElementById('displayDash').textContent = dash;
+  document.getElementById('displayAdmin').textContent = admin;
+  document.getElementById('whatsapp').value = wa;
+  document.getElementById('waPrefixInput').value = waPrefix;
+  document.getElementById('waSuffixInput').value = waSuffix;
+  document.getElementById('resetSeconds').value = resetSeconds;
+}
+
+function showSuccess() {
+  var msg = document.getElementById('successMsg');
+  msg.style.display = 'block';
+  setTimeout(function () { msg.style.display = 'none'; }, 3000);
+}
+
+function saveWhatsApp() {
+  var wa = document.getElementById('whatsapp').value.trim().replace(/\D/g, '');
+  if (!wa || wa.length < 8) {
+    alert('Please enter a valid Malaysian phone number (digits only, 8+ digits)');
+    return;
+  }
+  localStorage.setItem('wcd_whatsapp', wa);
+  showSuccess(); display();
+}
+
+function savePassword() {
+  var pw = document.getElementById('newpw').value;
+  var pw2 = document.getElementById('confirmpw').value;
+  if (!pw || pw.length < 6) {
+    alert('Password must be at least 6 characters');
+    return;
+  }
+  if (pw !== pw2) {
+    alert('Passwords do not match');
+    return;
+  }
+  localStorage.setItem('wcd_dash_pw', pw);
+  document.getElementById('newpw').value = '';
+  document.getElementById('confirmpw').value = '';
+  showSuccess(); display();
+}
+
+function saveAdminPassword() {
+  var pw = document.getElementById('newadminpw').value;
+  var pw2 = document.getElementById('confirmadminpw').value;
+  if (!pw || pw.length < 6) {
+    alert('Password must be at least 6 characters');
+    return;
+  }
+  if (pw !== pw2) {
+    alert('Passwords do not match');
+    return;
+  }
+  localStorage.setItem(ADMIN_PASSWORD_KEY, pw);
+  document.getElementById('newadminpw').value = '';
+  document.getElementById('confirmadminpw').value = '';
+  alert('Admin password updated. You will be logged out.');
+  logOut();
+}
+
+function saveWATemplate() {
+  var prefix = document.getElementById('waPrefixInput').value;
+  var suffix = document.getElementById('waSuffixInput').value;
+  if (!prefix.trim() || !suffix.trim()) {
+    alert('Both prefix and suffix are required');
+    return;
+  }
+  localStorage.setItem('wcd_wa_prefix', prefix);
+  localStorage.setItem('wcd_wa_suffix', suffix);
+  showSuccess(); display();
+}
+
+function saveResetTimer() {
+  var secs = parseInt(document.getElementById('resetSeconds').value);
+  if (!secs || secs < 5 || secs > 120) {
+    alert('Reset timer must be between 5 and 120 seconds');
+    return;
+  }
+  localStorage.setItem('wcd_reset_seconds', secs);
+  showSuccess(); display();
+}
+
+function logOut() {
+  sessionStorage.removeItem('wcd_admin_ok');
+  document.getElementById('gate').classList.add('show');
+  document.getElementById('app').classList.remove('show');
+  document.getElementById('pw').value = '';
+  document.getElementById('pwWrong').style.display = 'none';
+}
+</script>
+</body>
+</html>

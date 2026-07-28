@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>WCD @ Archidex 2026 — Visitor Registration</title>
+<style>
+  :root {
+    --brand: #1a1a2e;        /* WCD dark navy — swap to brand color */
+    --accent: #c9a227;       /* VÉLLANO gold — swap to brand color */
+    --priority: #fff7e0;
+    --bg: #f5f4f0;
+    --card: #ffffff;
+    --text: #1a1a2e;
+    --muted: #6b6b7b;
+    --green: #1f9d55;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 16px 16px 120px; }
+  header { text-align: center; padding: 24px 0 8px; }
+  .logo { font-size: 30px; font-weight: 800; letter-spacing: 3px; color: var(--brand); }
+  .logo span { color: var(--accent); }
+  .sub { color: var(--muted); margin-top: 6px; font-size: 16px; }
+  .card { background: var(--card); border-radius: var(--radius); padding: 20px; margin-top: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.07); }
+  .card h2 { font-size: 19px; margin-bottom: 4px; }
+  .card .hint { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) { .opts { grid-template-columns: 1fr; } }
+  label.opt {
+    display: flex; align-items: center; gap: 12px; padding: 16px 14px;
+    border: 2px solid #e2e1da; border-radius: 12px; font-size: 16px;
+    cursor: pointer; user-select: none; min-height: 58px; background: #fff;
+  }
+  label.opt input { width: 22px; height: 22px; accent-color: var(--brand); flex-shrink: 0; }
+  label.opt.checked { border-color: var(--brand); background: #eef0fa; }
+  label.opt.priority { background: var(--priority); border-color: var(--accent); }
+  label.opt.priority.checked { border-color: var(--brand); background: #f7ecc8; }
+  .star { color: var(--accent); font-size: 13px; font-weight: 700; margin-left: auto; white-space: nowrap; }
+  select, input[type=text], input[type=tel], input[type=email] {
+    width: 100%; padding: 16px 14px; font-size: 17px; border: 2px solid #e2e1da;
+    border-radius: 12px; background: #fff; color: var(--text); appearance: none;
+  }
+  select:focus, input:focus { outline: none; border-color: var(--brand); }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+  .req { color: #c0392b; }
+  .err { color: #c0392b; font-size: 14px; margin-top: 4px; display: none; }
+  .other-text { margin-top: 10px; display: none; }
+  .submitbar {
+    position: fixed; bottom: 0; left: 0; right: 0; background: rgba(255,255,255,.96);
+    box-shadow: 0 -2px 12px rgba(0,0,0,.1); padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  .submitbar .inner { max-width: 760px; margin: 0 auto; display: flex; gap: 10px; align-items: center; }
+  button.primary {
+    flex: 1; padding: 18px; font-size: 19px; font-weight: 700; color: #fff;
+    background: var(--brand); border: none; border-radius: 12px; cursor: pointer;
+  }
+  button.primary:active { opacity: .85; }
+  .queue-badge { font-size: 13px; color: var(--muted); display: none; }
+  /* Thank-you screen */
+  #thanks { display: none; position: fixed; inset: 0; background: var(--bg); z-index: 50;
+    align-items: center; justify-content: center; text-align: center; padding: 24px; }
+  #thanks .box { max-width: 520px; }
+  #thanks .tick { width: 84px; height: 84px; border-radius: 50%; background: var(--green);
+    color: #fff; font-size: 44px; line-height: 84px; margin: 0 auto 18px; }
+  #thanks h1 { font-size: 28px; margin-bottom: 8px; }
+  #thanks p { color: var(--muted); font-size: 17px; margin-bottom: 22px; }
+  a.wa {
+    display: inline-block; background: #25D366; color: #fff; font-weight: 700;
+    font-size: 19px; padding: 18px 30px; border-radius: 14px; text-decoration: none;
+  }
+  #countdown { margin-top: 26px; color: var(--muted); font-size: 14px; }
+  .toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+    background: var(--brand); color: #fff; padding: 12px 20px; border-radius: 10px;
+    font-size: 15px; z-index: 99; display: none; }
+</style>
+</head>
+<body>
+
+<div class="wrap" id="formWrap">
+  <header>
+    <div class="logo">WCD <span>&times;</span> V&Eacute;LLANO</div>
+    <div class="sub">Archidex 2026 &mdash; Tell us about your projects (60 seconds)</div>
+  </header>
+
+  <!-- 1. Sector -->
+  <div class="card" data-group="sector">
+    <h2>1. Your Primary Sector <span class="req">*</span></h2>
+    <div class="hint">Pick one</div>
+    <div class="opts" id="sectorOpts"></div>
+    <div class="err">Please choose a sector</div>
+  </div>
+
+  <!-- 2. Role -->
+  <div class="card" data-group="role">
+    <h2>2. Your Role <span class="req">*</span></h2>
+    <div class="hint">Pick one</div>
+    <select id="role">
+      <option value="">Select your role&hellip;</option>
+      <option>Architect</option>
+      <option>Interior Designer / Consultant</option>
+      <option>Contractor / Purchasing Manager</option>
+      <option>Project Manager</option>
+      <option>Specifier / Buyer</option>
+      <option>Developer / Owner</option>
+      <option>Dealer / Distributor</option>
+      <option>Other</option>
+    </select>
+    <div class="err">Please select your role</div>
+  </div>
+
+  <!-- 3. Products current -->
+  <div class="card" data-group="productsCurrent">
+    <h2>3. Products You Currently Use</h2>
+    <div class="hint">Tick all that apply</div>
+    <div class="opts" id="prodCurrentOpts"></div>
+    <div class="other-text" id="prodCurrentOtherWrap"><input type="text" id="prodCurrentOther" placeholder="Other products you use&hellip;"></div>
+  </div>
+
+  <!-- 4. Products keen -->
+  <div class="card" data-group="productsKeen">
+    <h2>4. Products You're Keen On</h2>
+    <div class="hint">Which of these would you like to explore for your upcoming projects?</div>
+    <div class="opts" id="prodKeenOpts"></div>
+    <div class="other-text" id="prodKeenOtherWrap"><input type="text" id="prodKeenOther" placeholder="Other products you're keen on&hellip;"></div>
+  </div>
+
+  <!-- 5. Projects -->
+  <div class="card" data-group="projects">
+    <h2>5. Projects Currently Working On / Upcoming</h2>
+    <div class="hint">Tick all that apply</div>
+    <div class="opts" id="projectOpts"></div>
+  </div>
+
+  <!-- 6. Timeline -->
+  <div class="card" data-group="timeline">
+    <h2>6. Project Timeline <span class="req">*</span></h2>
+    <select id="timeline">
+      <option value="">Select timeline&hellip;</option>
+      <option>Immediate / within 1 month</option>
+      <option>1&ndash;3 months</option>
+      <option>3&ndash;6 months</option>
+      <option>6&ndash;12 months</option>
+      <option>Just exploring / no fixed timeline</option>
+    </select>
+    <div class="err">Please select a timeline</div>
+  </div>
+
+  <!-- 7. Urgency -->
+  <div class="card" data-group="urgency">
+    <h2>7. How Soon Should We Follow Up? <span class="req">*</span></h2>
+    <select id="urgency">
+      <option value="">Select&hellip;</option>
+      <option>ASAP / call me ASAP</option>
+      <option>Within 1 week</option>
+      <option>Within 2 weeks</option>
+      <option>Within a month</option>
+      <option>Just send me catalogues / low-touch follow-up</option>
+      <option>Don't contact me (just for analytics)</option>
+    </select>
+    <div class="err">Please select follow-up preference</div>
+  </div>
+
+  <!-- 8. Contact -->
+  <div class="card" data-group="contact">
+    <h2>8. Your Contact Details</h2>
+    <div class="field"><label>Name <span class="req">*</span></label><input type="text" id="name" autocomplete="off"><div class="err">Name is required</div></div>
+    <div class="field"><label>Company <span class="req">*</span></label><input type="text" id="company" autocomplete="off"><div class="err">Company is required</div></div>
+    <div class="field"><label>Phone <span class="req">*</span></label><input type="tel" id="phone" placeholder="+60 12-345 6789" autocomplete="off"><div class="err">Enter a valid Malaysian number (+60 / 60 / 0, 10&ndash;11 digits)</div></div>
+    <div class="field"><label>Email (optional)</label><input type="email" id="email" autocomplete="off"><div class="err">That email doesn't look right</div></div>
+    <div class="field"><label>Project location / city (optional)</label><input type="text" id="location" autocomplete="off"></div>
+  </div>
+</div>
+
+<div class="submitbar" id="submitbar">
+  <div class="inner">
+    <span class="queue-badge" id="queueBadge"></span>
+    <button class="primary" id="submitBtn">Submit &rarr;</button>
+  </div>
+</div>
+
+<div id="thanks">
+  <div class="box">
+    <div class="tick">&#10003;</div>
+    <h1>Thank you, <span id="thanksName"></span>!</h1>
+    <p>Our team will follow up as requested. Want the conversation started right now?</p>
+    <a class="wa" id="waLink" href="#" target="_blank" rel="noopener">&#128172; Continue on WhatsApp</a>
+    <div id="countdown">Form resets in <span id="cd">15</span>s</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= CONFIG — EDIT THESE ================= */
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxosi8i54O25LPpZ6i3qpd8xAoaal45TBKYk9hyT7EBplEJkpKKZLPaGD7xIw7NNymy/exec'; // ends in /exec
+var WCD_WHATSAPP = localStorage.getItem('wcd_whatsapp') || '60123498710';   // WCD business number, digits only, no +
+var RESET_SECONDS = parseInt(localStorage.getItem('wcd_reset_seconds')) || 15;
+/* ======================================================= */
+
+var SECTORS = [
+  { v: 'Commercial', d: 'Offices, retail, corporate spaces' },
+  { v: 'Hospitality', d: 'Hotels, resorts, F&B venues', priority: true },
+  { v: 'Healthcare', d: 'Hospitals, clinics, medical facilities', priority: true },
+  { v: 'Residential', d: 'Apartments, villas, condominiums' },
+  { v: 'Education', d: 'Schools, universities, training centers' },
+  { v: 'Other', d: 'Industrial, warehouse, mixed-use' }
+];
+var PRODUCTS = [
+  'Wallpapers (standard)', 'Fabric-backed wallpapers', 'Custom print wallcoverings (VÉLLANO)',
+  'Vinyl sheet flooring', 'Axminster/wool carpets', 'Blinds (roller, vertical, blackout)',
+  'Curtains / soft furnishings', 'Upholstery fabrics', 'None of the above', 'Other'
+];
+var PROJECTS = [
+  'Refurbishment / renovation of existing space', 'New build / fit-out',
+  'Maintenance / replacement refresh', 'One-off / bespoke specification',
+  'Tender / RFQ stage', 'Exploring options / planning phase'
+];
+
+function el(id) { return document.getElementById(id); }
+
+function renderRadios(containerId, items, name) {
+  var html = items.map(function (it) {
+    return '<label class="opt' + (it.priority ? ' priority' : '') + '">' +
+      '<input type="radio" name="' + name + '" value="' + it.v + '">' +
+      '<span><strong>' + it.v + '</strong><br><small style="color:var(--muted)">' + it.d + '</small></span>' +
+      (it.priority ? '<span class="star">&#9733; PRIORITY</span>' : '') + '</label>';
+  }).join('');
+  el(containerId).innerHTML = html;
+}
+function renderChecks(containerId, items, name) {
+  el(containerId).innerHTML = items.map(function (v) {
+    return '<label class="opt"><input type="checkbox" name="' + name + '" value="' + v.replace(/"/g, '&quot;') + '"><span>' + v + '</span></label>';
+  }).join('');
+}
+renderRadios('sectorOpts', SECTORS, 'sector');
+renderChecks('prodCurrentOpts', PRODUCTS, 'productsCurrent');
+renderChecks('prodKeenOpts', PRODUCTS.filter(function (p) { return p !== 'None of the above'; }), 'productsKeen');
+renderChecks('projectOpts', PROJECTS, 'projects');
+
+// Visual checked state + "Other" text reveal
+document.addEventListener('change', function (e) {
+  if (e.target.matches('input[type=radio], input[type=checkbox]')) {
+    var name = e.target.name;
+    document.querySelectorAll('input[name="' + name + '"]').forEach(function (i) {
+      i.closest('label.opt').classList.toggle('checked', i.checked);
+    });
+    if (name === 'productsCurrent') el('prodCurrentOtherWrap').style.display = checkedVals('productsCurrent').indexOf('Other') > -1 ? 'block' : 'none';
+    if (name === 'productsKeen') el('prodKeenOtherWrap').style.display = checkedVals('productsKeen').indexOf('Other') > -1 ? 'block' : 'none';
+  }
+});
+
+function checkedVals(name) {
+  return Array.prototype.map.call(document.querySelectorAll('input[name="' + name + '"]:checked'), function (i) { return i.value; });
+}
+function validPhone(p) {
+  var d = p.replace(/\D/g, '');
+  return /^(60\d{8,9}|0\d{9,10})$/.test(d);
+}
+function showErr(groupEl, on) {
+  var e = groupEl.querySelector('.err');
+  if (e) e.style.display = on ? 'block' : 'none';
+  if (on) groupEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function collect() {
+  var pc = checkedVals('productsCurrent');
+  if (pc.indexOf('Other') > -1 && el('prodCurrentOther').value.trim()) pc.push('Other: ' + el('prodCurrentOther').value.trim());
+  var pk = checkedVals('productsKeen');
+  if (pk.indexOf('Other') > -1 && el('prodKeenOther').value.trim()) pk.push('Other: ' + el('prodKeenOther').value.trim());
+  return {
+    name: el('name').value.trim(), company: el('company').value.trim(),
+    phone: el('phone').value.trim(), email: el('email').value.trim(),
+    location: el('location').value.trim(),
+    sector: (document.querySelector('input[name=sector]:checked') || {}).value || '',
+    role: el('role').value, timeline: el('timeline').value, urgency: el('urgency').value,
+    productsCurrent: pc.join('; '), productsKeen: pk.join('; '),
+    projects: checkedVals('projects').join('; '),
+    source: 'booth', ts: new Date().toISOString()
+  };
+}
+
+function validate(d) {
+  var ok = true;
+  var groups = document.querySelectorAll('[data-group]');
+  groups.forEach(function (g) { g.querySelectorAll('.err').forEach(function (e) { e.style.display = 'none'; }); });
+  function fail(sel, fieldIdx) {
+    var g = document.querySelector('[data-group="' + sel + '"]');
+    if (sel === 'contact') {
+      g.querySelectorAll('.field')[fieldIdx].querySelector('.err').style.display = 'block';
+      if (ok) g.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else showErr(g, true);
+    ok = false;
+  }
+  if (!d.sector) fail('sector');
+  if (!d.role) fail('role');
+  if (!d.timeline) fail('timeline');
+  if (!d.urgency) fail('urgency');
+  if (!d.name) fail('contact', 0);
+  if (!d.company) fail('contact', 1);
+  if (!d.phone || !validPhone(d.phone)) fail('contact', 2);
+  if (d.email && !/^\S+@\S+\.\S+$/.test(d.email)) fail('contact', 3);
+  return ok;
+}
+
+/* ---------- Offline-safe queue: never lose a lead ---------- */
+var QKEY = 'wcd_lead_queue';
+function getQueue() { try { return JSON.parse(localStorage.getItem(QKEY) || '[]'); } catch (e) { return []; } }
+function setQueue(q) { localStorage.setItem(QKEY, JSON.stringify(q)); updateBadge(); }
+function updateBadge() {
+  var n = getQueue().length, b = el('queueBadge');
+  b.style.display = n ? 'inline' : 'none';
+  b.textContent = n + ' lead' + (n > 1 ? 's' : '') + ' queued (will auto-send)';
+}
+function sendLead(d) {
+  var body = new URLSearchParams(d).toString();
+  return fetch(SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: body })
+    .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
+}
+function flushQueue() {
+  var q = getQueue();
+  if (!q.length) return;
+  var d = q[0];
+  sendLead(d).then(function () { var q2 = getQueue(); q2.shift(); setQueue(q2); flushQueue(); })
+    .catch(function () { /* still offline; retry later */ });
+}
+setInterval(flushQueue, 20000);
+window.addEventListener('online', flushQueue);
+updateBadge(); flushQueue();
+
+/* ---------- Submit & thank-you flow ---------- */
+function waMessage(d) {
+  var prefix = localStorage.getItem('wcd_wa_prefix') || 'Hi WCD,\n\n';
+  var suffix = localStorage.getItem('wcd_wa_suffix') || '\n\nLooking forward to hearing from you!';
+
+  var details = 'Name: ' + d.name + '\n' +
+    'Company: ' + d.company + '\n' +
+    'Sector: ' + d.sector + '\n' +
+    (d.productsKeen ? 'Interested in: ' + d.productsKeen + '\n' : '') +
+    (d.projects ? 'Projects: ' + d.projects + '\n' : '') +
+    'Timeline: ' + d.timeline + '\n' +
+    'Follow-up: ' + d.urgency;
+
+  var msg = prefix + details + suffix;
+  return 'https://wa.me/' + WCD_WHATSAPP + '?text=' + encodeURIComponent(msg);
+}
+var cdTimer = null;
+el('submitBtn').addEventListener('click', function () {
+  var d = collect();
+  if (!validate(d)) return;
+  // Queue first, then try to send — guarantees no loss.
+  var q = getQueue(); q.push(d); setQueue(q);
+  flushQueue();
+  // Thank-you screen
+  el('thanksName').textContent = d.name.split(' ')[0];
+  el('waLink').href = waMessage(d);
+  el('thanks').style.display = 'flex';
+  var s = RESET_SECONDS;
+  el('cd').textContent = s;
+  clearInterval(cdTimer);
+  cdTimer = setInterval(function () {
+    s--; el('cd').textContent = s;
+    if (s <= 0) { clearInterval(cdTimer); resetForm(); }
+  }, 1000);
+});
+function resetForm() {
+  el('thanks').style.display = 'none';
+  document.querySelectorAll('input[type=radio], input[type=checkbox]').forEach(function (i) { i.checked = false; i.closest('label.opt').classList.remove('checked'); });
+  document.querySelectorAll('input[type=text], input[type=tel], input[type=email]').forEach(function (i) { i.value = ''; });
+  ['role', 'timeline', 'urgency'].forEach(function (id) { el(id).value = ''; });
+  el('prodCurrentOtherWrap').style.display = 'none';
+  el('prodKeenOtherWrap').style.display = 'none';
+  window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>

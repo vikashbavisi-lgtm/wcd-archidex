@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WCD Archidex 2026 — Live Lead Dashboard</title>
+<style>
+  :root {
+    --brand: #1a1a2e; --accent: #c9a227; --bg: #f1f2f6; --card: #fff;
+    --text: #1a1a2e; --muted: #6b6b7b; --green: #1f9d55; --red: #c0392b;
+    --bar1: #1a1a2e; --bar2: #c9a227; --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--text); }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 16px; }
+  header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 8px 0 4px; }
+  .logo { font-size: 22px; font-weight: 800; letter-spacing: 2px; }
+  .logo span { color: var(--accent); }
+  .status { font-size: 13px; color: var(--muted); }
+  .status .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--green); margin-right: 5px; }
+  .status.err .dot { background: var(--red); }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 12px; }
+  .stat { background: var(--card); border-radius: var(--radius); padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+  .stat .num { font-size: 40px; font-weight: 800; line-height: 1.1; }
+  .stat .lbl { color: var(--muted); font-size: 14px; margin-top: 4px; }
+  .stat.hot .num { color: var(--red); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  @media (max-width: 800px) { .grid2 { grid-template-columns: 1fr; } }
+  .panel { background: var(--card); border-radius: var(--radius); padding: 18px; box-shadow: 0 1px 3px rgba(0,0,0,.07); }
+  .panel h2 { font-size: 16px; margin-bottom: 12px; }
+  .row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 14px; }
+  .row .lab { width: 130px; flex-shrink: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .track { flex: 1; background: #ecebe6; border-radius: 6px; height: 22px; overflow: hidden; }
+  .row .fill { height: 100%; background: var(--bar1); border-radius: 6px; min-width: 2px; transition: width .5s; }
+  .row.gold .fill { background: var(--bar2); }
+  .row .val { width: 110px; flex-shrink: 0; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #eee; white-space: nowrap; }
+  th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .5px; cursor: pointer; user-select: none; }
+  th.active { color: var(--brand); }
+  .tablewrap { overflow-x: auto; }
+  .badge { padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+  .badge.asap { background: #fdecea; color: var(--red); }
+  .badge.soon { background: #fff7e0; color: #9a7a10; }
+  .badge.low { background: #eef2f0; color: var(--muted); }
+  .btn { display: inline-block; padding: 10px 18px; border-radius: 10px; border: none; background: var(--brand); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer; text-decoration: none; }
+  /* Login gate */
+  #gate { position: fixed; inset: 0; background: var(--brand); display: flex; align-items: center; justify-content: center; z-index: 100; }
+  #gate .box { background: #fff; border-radius: 14px; padding: 32px; width: 340px; text-align: center; }
+  #gate input { width: 100%; padding: 14px; font-size: 17px; border: 2px solid #ddd; border-radius: 10px; margin: 16px 0 12px; }
+  #gate .wrong { color: var(--red); font-size: 13px; display: none; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="box">
+    <div class="logo">WCD <span>Dashboard</span></div>
+    <p style="color:var(--muted);font-size:14px;margin-top:6px">Managers only — enter password</p>
+    <input type="password" id="pw" placeholder="Password" autocomplete="off">
+    <div class="wrong" id="pwWrong">Wrong password, try again.</div>
+    <button class="btn" style="width:100%" onclick="tryLogin()">Enter</button>
+  </div>
+</div>
+
+<div class="wrap" id="app" style="display:none">
+  <header>
+    <div class="logo">WCD <span>&times;</span> Archidex 2026 &mdash; Live Leads</div>
+    <div>
+      <span class="status" id="status"><span class="dot"></span><span id="statusText">connecting&hellip;</span></span>
+      &nbsp; <button class="btn" onclick="exportCSV()">&#8595; Export CSV</button>
+    </div>
+  </header>
+
+  <div class="cards">
+    <div class="stat"><div class="num" id="total">–</div><div class="lbl">Total leads</div></div>
+    <div class="stat"><div class="num" id="today">–</div><div class="lbl">Leads today</div></div>
+    <div class="stat hot"><div class="num" id="asapPct">–</div><div class="lbl">ASAP follow-ups</div></div>
+    <div class="stat"><div class="num" id="hotMonth">–</div><div class="lbl">Need follow-up within a month</div></div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel"><h2>By Sector &nbsp;<small style="color:var(--muted)">(leads &middot; ASAP &middot; % VÉLLANO custom-print interest)</small></h2><div id="sectorChart"></div></div>
+    <div class="panel"><h2>By Role</h2><div id="roleChart"></div></div>
+    <div class="panel"><h2>Top Products of Interest</h2><div id="productChart"></div></div>
+    <div class="panel"><h2>Urgency Split</h2><div id="urgencyChart"></div></div>
+    <div class="panel"><h2>Project Timeline</h2><div id="timelineChart"></div></div>
+    <div class="panel">
+      <h2>Recent Leads</h2>
+      <div class="tablewrap">
+        <table>
+          <thead><tr>
+            <th data-sort="time" class="active" onclick="setSort('time')">Time &#9660;</th>
+            <th onclick="setSort('name')" data-sort="name">Name</th>
+            <th>Company</th>
+            <th onclick="setSort('sector')" data-sort="sector">Sector</th>
+            <th>Role</th>
+            <th onclick="setSort('urgency')" data-sort="urgency">Urgency</th>
+          </tr></thead>
+          <tbody id="leadRows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= CONFIG — EDIT THESE ================= */
+var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxosi8i54O25LPpZ6i3qpd8xAoaal45TBKYk9hyT7EBplEJkpKKZLPaGD7xIw7NNymy/exec'; // same /exec URL as the form
+var DASH_PASSWORD = localStorage.getItem('wcd_dash_pw') || 'WCD-Archidex-2026';
+var REFRESH_MS = 10000;
+/* ======================================================= */
+
+/* ---- password gate (kept for the session) ---- */
+function tryLogin() {
+  if (document.getElementById('pw').value === DASH_PASSWORD) {
+    sessionStorage.setItem('wcd_dash_ok', '1'); unlock();
+  } else document.getElementById('pwWrong').style.display = 'block';
+}
+document.getElementById('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') tryLogin(); });
+function unlock() {
+  document.getElementById('gate').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  refresh(); setInterval(refresh, REFRESH_MS);
+}
+if (sessionStorage.getItem('wcd_dash_ok') === '1') unlock();
+
+/* ---- data ---- */
+var leads = [];
+var sortKey = 'time';
+var URGENCY_ORDER = ['ASAP / call me ASAP', 'Within 1 week', 'Within 2 weeks', 'Within a month',
+  'Just send me catalogues / low-touch follow-up', "Don't contact me (just for analytics)"];
+var SECTORS = ['Hospitality', 'Healthcare', 'Commercial', 'Residential', 'Education', 'Other'];
+var ROLES = ['Architect', 'Interior Designer / Consultant', 'Contractor / Purchasing Manager',
+  'Project Manager', 'Specifier / Buyer', 'Developer / Owner', 'Dealer / Distributor', 'Other'];
+var TIMELINES = ['Immediate / within 1 month', '1–3 months', '3–6 months', '6–12 months', 'Just exploring / no fixed timeline'];
+
+function refresh() {
+  fetch(SCRIPT_URL + '?t=' + Date.now())
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      leads = j.leads || [];
+      setStatus(true); render();
+    })
+    .catch(function () { setStatus(false); });
+}
+function setStatus(ok) {
+  var s = document.getElementById('status');
+  s.classList.toggle('err', !ok);
+  document.getElementById('statusText').textContent = ok
+    ? 'live · updated ' + new Date().toLocaleTimeString()
+    : 'connection lost — retrying';
+}
+
+function isASAP(l) { return (l.urgency || '').indexOf('ASAP') === 0; }
+function keen(l, needle) { return (l.productsKeen || '').indexOf(needle) > -1; }
+
+function bar(label, count, total, extra, gold) {
+  var pct = total ? Math.round(count / total * 100) : 0;
+  return '<div class="row' + (gold ? ' gold' : '') + '"><div class="lab" title="' + label + '">' + label + '</div>' +
+    '<div class="track"><div class="fill" style="width:' + pct + '%"></div></div>' +
+    '<div class="val">' + count + (extra !== undefined ? ' · ' + extra : ' · ' + pct + '%') + '</div></div>';
+}
+
+function render() {
+  var n = leads.length;
+  var todayStr = new Date().toDateString();
+  var today = leads.filter(function (l) { return new Date(l.timestamp).toDateString() === todayStr; }).length;
+  var asap = leads.filter(isASAP).length;
+  var withinMonth = leads.filter(function (l) { return URGENCY_ORDER.indexOf(l.urgency) > -1 && URGENCY_ORDER.indexOf(l.urgency) <= 3; }).length;
+
+  document.getElementById('total').textContent = n;
+  document.getElementById('today').textContent = today;
+  document.getElementById('asapPct').textContent = n ? Math.round(asap / n * 100) + '%' : '0%';
+  document.getElementById('hotMonth').textContent = withinMonth;
+
+  // Sector
+  document.getElementById('sectorChart').innerHTML = SECTORS.map(function (s) {
+    var ls = leads.filter(function (l) { return l.sector === s; });
+    var a = ls.filter(isASAP).length;
+    var cp = ls.length ? Math.round(ls.filter(function (l) { return keen(l, 'VÉLLANO'); }).length / ls.length * 100) : 0;
+    var hot = (s === 'Hospitality' || s === 'Healthcare');
+    return bar(s + (hot ? ' ★' : ''), ls.length, n, a + ' ASAP · ' + cp + '% CP', hot);
+  }).join('');
+
+  // Role
+  document.getElementById('roleChart').innerHTML = ROLES.map(function (r) {
+    var c = leads.filter(function (l) { return l.role === r; }).length;
+    return bar(r.split(' / ')[0], c, n);
+  }).join('');
+
+  // Products keen (ranked)
+  var prodCounts = {};
+  var totalSel = 0;
+  leads.forEach(function (l) {
+    (l.productsKeen || '').split(';').forEach(function (p) {
+      p = p.trim(); if (!p || p.indexOf('Other:') === 0) return;
+      prodCounts[p] = (prodCounts[p] || 0) + 1; totalSel++;
+    });
+  });
+  var ranked = Object.keys(prodCounts).sort(function (a, b) { return prodCounts[b] - prodCounts[a]; });
+  document.getElementById('productChart').innerHTML = ranked.map(function (p, i) {
+    return bar(p.replace(/\s*\(.*\)/, ''), prodCounts[p], totalSel, prodCounts[p] + ' · ' + Math.round(prodCounts[p] / (totalSel || 1) * 100) + '%', i === 0);
+  }).join('') || '<div style="color:var(--muted)">No selections yet</div>';
+
+  // Urgency
+  document.getElementById('urgencyChart').innerHTML = URGENCY_ORDER.map(function (u, i) {
+    var c = leads.filter(function (l) { return l.urgency === u; }).length;
+    return bar(u.split(' / ')[0].split(' (')[0], c, n, undefined, i === 0);
+  }).join('');
+
+  // Timeline
+  document.getElementById('timelineChart').innerHTML = TIMELINES.map(function (t) {
+    var c = leads.filter(function (l) { return l.timeline === t; }).length;
+    return bar(t.split(' / ')[0], c, n);
+  }).join('');
+
+  renderTable();
+}
+
+function setSort(k) {
+  sortKey = k;
+  document.querySelectorAll('th[data-sort]').forEach(function (th) { th.classList.toggle('active', th.dataset.sort === k); });
+  renderTable();
+}
+function renderTable() {
+  var rows = leads.slice();
+  if (sortKey === 'time') rows.sort(function (a, b) { return new Date(b.timestamp) - new Date(a.timestamp); });
+  if (sortKey === 'urgency') rows.sort(function (a, b) { return URGENCY_ORDER.indexOf(a.urgency) - URGENCY_ORDER.indexOf(b.urgency); });
+  if (sortKey === 'sector') rows.sort(function (a, b) { return String(a.sector).localeCompare(String(b.sector)); });
+  if (sortKey === 'name') rows.sort(function (a, b) { return String(a.name).localeCompare(String(b.name)); });
+  rows = rows.slice(0, 10);
+  document.getElementById('leadRows').innerHTML = rows.map(function (l) {
+    var cls = isASAP(l) ? 'asap' : (l.urgency && l.urgency.indexOf('Within') === 0 ? 'soon' : 'low');
+    var t = new Date(l.timestamp);
+    return '<tr><td>' + t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</td>' +
+      '<td><strong>' + esc(l.name) + '</strong></td><td>' + esc(l.company) + '</td>' +
+      '<td>' + esc(l.sector) + '</td><td>' + esc((l.role || '').split(' / ')[0]) + '</td>' +
+      '<td><span class="badge ' + cls + '">' + esc((l.urgency || '').split(' / ')[0]) + '</span></td></tr>';
+  }).join('') || '<tr><td colspan="6" style="color:var(--muted)">No leads yet — waiting for the first scan!</td></tr>';
+}
+function esc(s) { return String(s == null ? '' : s).replace(/</g, '&lt;'); }
+
+function exportCSV() {
+  var cols = ['timestamp', 'name', 'company', 'phone', 'email', 'location', 'sector', 'role',
+    'productsCurrent', 'productsKeen', 'projects', 'timeline', 'urgency', 'duplicate'];
+  var csv = [cols.join(',')].concat(leads.map(function (l) {
+    return cols.map(function (c) { return '"' + String(l[c] == null ? '' : l[c]).replace(/"/g, '""') + '"'; }).join(',');
+  })).join('\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }));
+  a.download = 'wcd-archidex-leads-' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.click();
+}
+</script>
+</body>
+</html>
