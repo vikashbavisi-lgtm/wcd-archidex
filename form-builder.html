@@ -214,7 +214,7 @@ function showSuccess() { var m = document.getElementById('successMsg'); m.style.
 function render() {
   var fields = getFields();
   var html = fields.map(function (f, i) {
-    return '<div class="field-item' + (f.required ? ' required' : '') + '" draggable="true" ondragstart="dragStart(' + i + ')" ondragover="dragOver()" ondrop="drop(' + i + ')" ondragend="dragEnd()">' +
+    return '<div class="field-item' + (f.required ? ' required' : '') + '" draggable="true" ondragstart="dragStart(' + i + ')" ondragover="dragOver(event)" ondrop="drop(' + i + ', event)" ondragend="dragEnd()">' +
       '<div class="field-header">' +
       '<div><div class="title">' + f.label + '</div><div class="drag-hint">☰ drag to move</div></div>' +
       '<div class="field-badges">' +
@@ -231,8 +231,8 @@ function render() {
 }
 
 function dragStart(i) { draggedIdx = i; }
-function dragOver() { return false; }
-function drop(i) { if (draggedIdx !== i && draggedIdx !== -1) { var f = getFields(); var tmp = f[draggedIdx]; f[draggedIdx] = f[i]; f[i] = tmp; saveFields(f); } }
+function dragOver(e) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; }
+function drop(i, e) { e.preventDefault(); if (draggedIdx !== i && draggedIdx !== -1) { var f = getFields(); var tmp = f[draggedIdx]; f[draggedIdx] = f[i]; f[i] = tmp; saveFields(f); } }
 function dragEnd() { draggedIdx = -1; }
 
 function updateFieldTypeUI() {
