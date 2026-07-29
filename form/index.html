@@ -115,10 +115,28 @@ var QKEY = 'wcd_lead_queue';
 var cdTimer = null;
 var FIELDS = [];
 
+var DEFAULT_FIELDS = [
+  { id: 1, name: 'sector', label: '1. Your Primary Sector', type: 'radio', required: true, help: 'Pick one', options: ['Commercial', 'Hospitality', 'Healthcare', 'Residential', 'Education', 'Other'] },
+  { id: 2, name: 'role', label: '2. Your Role', type: 'dropdown', required: true, help: 'Pick one', options: ['Architect', 'Interior Designer / Consultant', 'Contractor / Purchasing Manager', 'Project Manager', 'Specifier / Buyer', 'Developer / Owner', 'Dealer / Distributor', 'Other'] },
+  { id: 3, name: 'productsCurrent', label: '3. Products You Currently Use', type: 'checkbox', required: false, help: 'Tick all that apply', options: ['Wallpapers (standard)', 'Fabric-backed wallpapers', 'Custom print wallcoverings (VÉLLANO)', 'Vinyl sheet flooring', 'Axminster/wool carpets', 'Blinds (roller, vertical, blackout)', 'Curtains / soft furnishings', 'Upholstery fabrics', 'None of the above', 'Other'] },
+  { id: 4, name: 'productsKeen', label: '4. Products You\'re Keen On', type: 'checkbox', required: false, help: 'Which would you like to explore?', options: ['Wallpapers (standard)', 'Fabric-backed wallpapers', 'Custom print wallcoverings (VÉLLANO)', 'Vinyl sheet flooring', 'Axminster/wool carpets', 'Blinds (roller, vertical, blackout)', 'Curtains / soft furnishings', 'Upholstery fabrics', 'Other'] },
+  { id: 5, name: 'projects', label: '5. Projects Currently Working On / Upcoming', type: 'checkbox', required: false, help: 'Tick all that apply', options: ['Refurbishment / renovation of existing space', 'New build / fit-out', 'Maintenance / replacement refresh', 'One-off / bespoke specification', 'Tender / RFQ stage', 'Exploring options / planning phase'] },
+  { id: 6, name: 'timeline', label: '6. Project Timeline', type: 'dropdown', required: true, help: 'Pick one', options: ['Immediate / within 1 month', '1–3 months', '3–6 months', '6–12 months', 'Just exploring / no fixed timeline'] },
+  { id: 7, name: 'urgency', label: '7. How Soon Should We Follow Up?', type: 'dropdown', required: true, help: 'Pick one', options: ['ASAP / call me ASAP', 'Within 1 week', 'Within 2 weeks', 'Within a month', 'Just send me catalogues / low-touch follow-up', "Don't contact me (just for analytics)"] },
+  { id: 8, name: 'name', label: 'Name', type: 'text', required: true, help: '', options: [] },
+  { id: 9, name: 'company', label: 'Company', type: 'text', required: true, help: '', options: [] },
+  { id: 10, name: 'phone', label: 'Phone', type: 'tel', required: true, help: 'Malaysian format', options: [] },
+  { id: 11, name: 'email', label: 'Email', type: 'email', required: false, help: '', options: [] },
+  { id: 12, name: 'location', label: 'Project location / city', type: 'text', required: false, help: '', options: [] }
+];
+
 function el(id) { return document.getElementById(id); }
 function getFields() {
-  try { return JSON.parse(localStorage.getItem('wcd_form_fields') || '[]'); }
-  catch (e) { return []; }
+  try {
+    var stored = localStorage.getItem('wcd_form_fields');
+    return stored ? JSON.parse(stored) : DEFAULT_FIELDS;
+  }
+  catch (e) { return DEFAULT_FIELDS; }
 }
 
 function renderForm() {
